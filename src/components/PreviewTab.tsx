@@ -3,7 +3,7 @@ import { TransactionItem } from '../types';
 import { ReceiptCard } from './ReceiptCard';
 import { Printer, Download, Share2, Save, Edit3, Check, RefreshCw } from 'lucide-react';
 import { printReceiptThermal } from '../utils/bluetooth';
-import { downloadReceiptImage, shareReceiptImage } from '../utils/receiptCanvas';
+import { downloadReceiptImageFromItem, shareReceiptImageFromItem } from '../utils/receiptCanvas';
 
 interface PreviewTabProps {
   item: TransactionItem | null;
@@ -66,12 +66,12 @@ export const PreviewTab: React.FC<PreviewTabProps> = ({
   };
 
   const handleDownloadPNG = async () => {
-    await downloadReceiptImage('receipt-print-area', `Struk-PLN-${formData.idpel}.png`);
+    await downloadReceiptImageFromItem(formData, `Struk-PLN-${formData.idpel}.png`);
     onSaveToHistory(formData);
   };
 
   const handleSharePNG = async () => {
-    await shareReceiptImage('receipt-print-area', `Struk-PLN-${formData.idpel}.png`);
+    await shareReceiptImageFromItem(formData, `Struk-PLN-${formData.idpel}.png`);
     onSaveToHistory(formData);
   };
 
