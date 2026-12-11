@@ -3,13 +3,10 @@ import { TransactionItem } from '../types';
 const PRINTER_STORAGE_KEY = 'plngue_saved_printer_id';
 
 export async function connectBluetoothPrinter(): Promise<{ deviceName: string; deviceId: string } | null> {
-  const isInIframe = window.self !== window.top;
   const nav = navigator as any;
-
-  if (isInIframe || !nav.bluetooth) {
-    const simulated = { deviceName: 'Thermal Printer (Mode Standar)', deviceId: 'SIMULATED-BT-001' };
-    localStorage.setItem(PRINTER_STORAGE_KEY, JSON.stringify({ id: simulated.deviceId, name: simulated.deviceName }));
-    return simulated;
+  if (!nav.bluetooth) {
+    alert('Web Bluetooth tidak didukung di browser ini. Gunakan Google Chrome di Android atau Desktop (HTTPS).');
+    return null;
   }
 
   try {
@@ -29,10 +26,11 @@ export async function connectBluetoothPrinter(): Promise<{ deviceName: string; d
     }
     return null;
   } catch (error: any) {
-    console.warn('Bluetooth connection warning:', error);
-    const simulated = { deviceName: 'Thermal Printer (Standar)', deviceId: 'SIMULATED-BT-999' };
-    localStorage.setItem(PRINTER_STORAGE_KEY, JSON.stringify({ id: simulated.deviceId, name: simulated.deviceName }));
-    return simulated;
+    console.error('Bluetooth connection error:', error);
+    if (error.name !== 'NotFoundError' && error.name !== 'AbortError') {
+      alert('Gagal menghubungkan printer Bluetooth: ' + (error.message || error));
+    }
+    return null;
   }
 }
 
@@ -100,21 +98,22 @@ export async function printReceiptThermal(item: TransactionItem): Promise<boolea
     
     let commands = '';
     commands += ESC + '@'; // Initialize printer
+    commands += ESC + '\x40'; // Reset
     
-    // Header
-    commands += ESC + '\x61\x01'; // Align center
-    commands += `${item.namaAgen}\n`;
-    commands += `${item.alamatAgen}\n`;
+    // Header (Centered)
+    commands += ESC + '\x61\x01'; 
+    commands += `${item.namaAgen || 'Loket PPOB Athar digital'}\n`;
+    commands += `${item.alamatAgen || 'jl Raya bapuhbandung glagah'}\n`;
     commands += '--------------------------------\n';
     
-    // STRUK PEMBAYARAN TAGIHAN LISTRIK positioned above Tgl / Jam
-    commands += ESC + '\x21\x20'; // Emphasized
+    // Title positioned above date
+    commands += ESC + '\x21\x20'; // Bold & double height
     commands += 'STRUK PEMBAYARAN\nTAGIHAN LISTRIK\n';
     commands += ESC + '\x21\x00'; // Normal font
     commands += '--------------------------------\n';
     
-    // Details with aligned colon
-    commands += ESC + '\x61\x00'; // Align left
+    // Body (Left aligned with aligned colons)
+    commands += ESC + '\x61\x00'; 
     commands += `Tgl / Jam   : ${item.tanggal}\n`;
     commands += `No. Ref     : ${item.noRef}\n`;
     commands += `ID Pelanggan: ${item.idpel}\n`;
@@ -127,18 +126,22 @@ export async function printReceiptThermal(item: TransactionItem): Promise<boolea
     commands += `Rp. Tagihan : Rp ${item.rpTagPln.toLocaleString('id-ID')}\n`;
     commands += `Admin Bank  : Rp ${item.adminBank.toLocaleString('id-ID')}\n`;
     commands += '--------------------------------\n';
-    commands += ESC + '\x21\x10'; // Bold
+    
+    commands += ESC + '\x21\x10'; // Emphasized
     commands += `TOTAL BAYAR : Rp ${item.totalBayar.toLocaleString('id-ID')}\n`;
     commands += ESC + '\x21\x00'; // Normal font
     commands += '--------------------------------\n';
-    commands += ESC + '\x61\x01'; // Center
+    
+    // Footer (Centered)
+    commands += ESC + '\x61\x01'; 
     commands += 'TRANSAKSI LUNAS & BERHASIL\n';
-    commands += 'TERIMA KASIH\n\n\n';
+    commands += 'TERIMA KASIH ATAS\nKEPERCAYAAN ANDA\n\n\n\n';
     commands += GS + '\x56\x41\x10'; // Cut paper
 
     const data = encoder.encode(commands);
     
-    const chunkSize = 512;
+    // Safe chunk writing with small delay to prevent buffer overflow on thermal printers
+    const chunkSize = 128;
     for (let i = 0; i < data.length; i += chunkSize) {
       const chunk = data.slice(i, i + chunkSize);
       if (characteristic.writeValue) {
@@ -146,12 +149,16 @@ export async function printReceiptThermal(item: TransactionItem): Promise<boolea
       } else if (characteristic.writeValueWithoutResponse) {
         await characteristic.writeValueWithoutResponse(chunk);
       }
+      await new Promise(res => setTimeout(res, 20)); // Buffer pacing
     }
 
     return true;
   } catch (error: any) {
-    console.warn('Bluetooth print warning, falling back to browser print:', error);
-    window.print();
+    console.error('Print error:', error);
+    if (error.name !== 'NotFoundError' && error.name !== 'AbortError') {
+      alert('Gagal mencetak via Bluetooth: ' + (error.message || error) + '. Membuka dialog cetak standar.');
+      window.print();
+    }
     return false;
   }
 }
