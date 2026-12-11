@@ -192,7 +192,11 @@ export async function shareReceiptImageFromItem(item: TransactionItem, filename 
       await downloadReceiptImageFromItem(item, filename);
       return true;
     }
-  } catch (error) {
+  } catch (error: any) {
+    if (error.name === 'AbortError' || error.message?.includes('canceled') || error.message?.includes('cancelled')) {
+      // User canceled share sheet - silent return
+      return false;
+    }
     console.error('Share error:', error);
     if ((error as any).name !== 'AbortError') {
       window.print();
