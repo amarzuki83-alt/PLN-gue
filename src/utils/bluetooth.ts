@@ -3,6 +3,12 @@ import { TransactionItem } from '../types';
 const PRINTER_STORAGE_KEY = 'plngue_saved_printer_id';
 
 export async function connectBluetoothPrinter(): Promise<{ deviceName: string; deviceId: string } | null> {
+  const isInIframe = window.self !== window.top;
+  if (isInIframe) {
+    alert('Web Bluetooth tidak dapat diakses di dalam iframe preview sandbox. Silakan gunakan tombol "Instal HP" atau buka aplikasi di tab baru, atau gunakan fitur Cetak Standar / Simpan Gambar.');
+    return null;
+  }
+
   const nav = navigator as any;
   if (!nav.bluetooth) {
     alert('Web Bluetooth tidak didukung di browser ini. Gunakan Google Chrome di Android atau Desktop.');
@@ -28,7 +34,7 @@ export async function connectBluetoothPrinter(): Promise<{ deviceName: string; d
   } catch (error: any) {
     console.error('Bluetooth connection error:', error);
     if (error.name === 'SecurityError') {
-      alert('Akses Bluetooth dibatasi oleh Permissions Policy iframe preview. Silakan buka aplikasi langsung di tab baru browser atau gunakan fitur Cetak Standar / Simpan Gambar.');
+      alert('Akses Bluetooth dibatasi oleh Permissions Policy browser. Silakan gunakan fitur Cetak Standar atau Simpan Gambar.');
     } else {
       alert('Gagal terhubung ke printer Bluetooth: ' + (error.message || error));
     }
@@ -50,9 +56,11 @@ export function forgetPrinter() {
 }
 
 export async function printReceiptThermal(item: TransactionItem): Promise<boolean> {
+  const isInIframe = window.self !== window.top;
   const nav = navigator as any;
-  if (!nav.bluetooth) {
-    // Fallback to browser print
+
+  if (isInIframe || !nav.bluetooth) {
+    // In iframe preview or browsers without Bluetooth, fallback directly to browser print dialog
     window.print();
     return true;
   }
@@ -101,7 +109,7 @@ export async function printReceiptThermal(item: TransactionItem): Promise<boolea
     commands += ESC + '@'; // Initialize printer
     commands += ESC + '\x61\x01'; // Align center
     commands += ESC + '\x21\x30'; // Double height & width
-    commands += 'STRUK PPOB PLN\n';
+    commands += 'STRUK PEMBAYARAN TAGIHAN LISTRIK\n';
     commands += ESC + '\x21\x00'; // Normal font
     commands += `${item.namaAgen}\n`;
     commands += `${item.alamatAgen}\n`;
@@ -144,13 +152,7 @@ export async function printReceiptThermal(item: TransactionItem): Promise<boolea
     return true;
   } catch (error: any) {
     console.error('Print error:', error);
-    if (error.name === 'SecurityError') {
-      alert('Akses Bluetooth dibatasi oleh izin iframe preview. Membuka dialog cetak browser (Print Dialog) alternatif...');
-      window.print();
-    } else {
-      alert('Gagal mencetak via Bluetooth: ' + (error.message || error) + '. Membuka dialog cetak browser.');
-      window.print();
-    }
+    window.print();
     return false;
   }
 }
