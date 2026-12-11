@@ -39,7 +39,7 @@ export const ReceiptCard: React.FC<ReceiptCardProps> = ({ item, id = 'receipt-pr
       ></div>
 
       {/* Agent Header */}
-      <div style={{ textAlign: 'center', marginBottom: '12px', paddingTop: '4px' }}>
+      <div style={{ textAlign: 'center', marginBottom: '10px', paddingTop: '4px' }}>
         <div
           style={{
             display: 'inline-flex',
@@ -72,51 +72,40 @@ export const ReceiptCard: React.FC<ReceiptCardProps> = ({ item, id = 'receipt-pr
 
       <div style={{ borderTop: '1px dashed #cbd5e1', margin: '10px 0' }}></div>
 
-      {/* Detail rows with explicit colon separator */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '11px', color: '#1e293b' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-          <span style={{ color: '#64748b' }}>Tgl / Jam</span>
-          <span style={{ fontWeight: 600 }}>: {item.tanggal}</span>
-        </div>
-        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-          <span style={{ color: '#64748b' }}>No. Referensi</span>
-          <span style={{ fontWeight: 600 }}>: {item.noRef}</span>
-        </div>
-        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-          <span style={{ color: '#64748b' }}>ID Pelanggan</span>
-          <span style={{ fontWeight: 'bold', color: '#1e3a8a' }}>: {item.idpel}</span>
-        </div>
-        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-          <span style={{ color: '#64748b' }}>Nama Pelanggan</span>
-          <span style={{ fontWeight: 600, textAlign: 'right', maxWidth: '170px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            : {item.nama}
-          </span>
-        </div>
-        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-          <span style={{ color: '#64748b' }}>Tarif / Daya</span>
-          <span>: {item.tarifDaya}</span>
-        </div>
-        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-          <span style={{ color: '#64748b' }}>Bln / Thn</span>
-          <span>: {item.blnTahun}</span>
-        </div>
-        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-          <span style={{ color: '#64748b' }}>Stand Meter</span>
-          <span>: {item.standMeter}</span>
-        </div>
+      {/* Detail rows with aligned colons using CSS grid */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '11px', color: '#1e293b' }}>
+        {[
+          { label: 'Tgl / Jam', value: item.tanggal },
+          { label: 'No. Referensi', value: item.noRef },
+          { label: 'ID Pelanggan', value: item.idpel, bold: true, blue: true },
+          { label: 'Nama Pelanggan', value: item.nama, bold: true },
+          { label: 'Tarif / Daya', value: item.tarifDaya },
+          { label: 'Bln / Thn', value: item.blnTahun },
+          { label: 'Stand Meter', value: item.standMeter },
+        ].map((row, idx) => (
+          <div key={idx} style={{ display: 'grid', gridTemplateColumns: '95px 12px 1fr', alignItems: 'center' }}>
+            <span style={{ color: '#64748b' }}>{row.label}</span>
+            <span style={{ textAlign: 'center', color: '#64748b', fontWeight: 'bold' }}>:</span>
+            <span style={{ fontWeight: row.bold ? 'bold' : 'normal', color: row.blue ? '#1e3a8a' : '#1e293b', wordBreak: 'break-all' }}>
+              {row.value}
+            </span>
+          </div>
+        ))}
       </div>
 
       <div style={{ borderTop: '1px dashed #cbd5e1', margin: '10px 0' }}></div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '11px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-          <span style={{ color: '#64748b' }}>Rp. Tagihan PLN</span>
-          <span>: Rp {item.rpTagPln.toLocaleString('id-ID')}</span>
-        </div>
-        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-          <span style={{ color: '#64748b' }}>Biaya Admin Bank</span>
-          <span>: Rp {item.adminBank.toLocaleString('id-ID')}</span>
-        </div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '11px' }}>
+        {[
+          { label: 'Rp. Tagihan PLN', value: `Rp ${item.rpTagPln.toLocaleString('id-ID')}` },
+          { label: 'Biaya Admin', value: `Rp ${item.adminBank.toLocaleString('id-ID')}` },
+        ].map((row, idx) => (
+          <div key={idx} style={{ display: 'grid', gridTemplateColumns: '95px 12px 1fr', alignItems: 'center' }}>
+            <span style={{ color: '#64748b' }}>{row.label}</span>
+            <span style={{ textAlign: 'center', color: '#64748b', fontWeight: 'bold' }}>:</span>
+            <span>{row.value}</span>
+          </div>
+        ))}
       </div>
 
       <div style={{ borderTop: '2px solid #0f172a', margin: '8px 0' }}></div>

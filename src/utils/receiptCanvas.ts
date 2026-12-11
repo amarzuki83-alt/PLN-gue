@@ -5,10 +5,9 @@ export async function generateReceiptCanvas(item: TransactionItem): Promise<HTML
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas 2D not supported');
 
-  // Set high resolution scale
   const scale = 2;
   const width = 400 * scale;
-  const height = 620 * scale;
+  const height = 630 * scale;
   canvas.width = width;
   canvas.height = height;
 
@@ -16,7 +15,7 @@ export async function generateReceiptCanvas(item: TransactionItem): Promise<HTML
 
   // Background
   ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, 400, 620);
+  ctx.fillRect(0, 0, 400, 630);
 
   // Top accent bar
   const gradient = ctx.createLinearGradient(0, 0, 400, 0);
@@ -28,15 +27,10 @@ export async function generateReceiptCanvas(item: TransactionItem): Promise<HTML
 
   let y = 35;
 
-  // Header Title
-  ctx.fillStyle = '#1e3a8a';
-  ctx.font = 'bold 13px monospace';
-  ctx.textAlign = 'center';
-  ctx.fillText('STRUK PEMBAYARAN TAGIHAN LISTRIK', 200, y);
-
-  y += 22;
+  // Agent Header
   ctx.fillStyle = '#1e293b';
   ctx.font = 'bold 12px monospace';
+  ctx.textAlign = 'center';
   ctx.fillText(item.namaAgen || 'Loket PPOB Athar digital', 200, y);
 
   y += 16;
@@ -44,43 +38,56 @@ export async function generateReceiptCanvas(item: TransactionItem): Promise<HTML
   ctx.font = '10px monospace';
   ctx.fillText(item.alamatAgen || 'jl Raya bapuhbandung glagah', 200, y);
 
-  y += 18;
+  y += 14;
   drawDashedLine(ctx, 30, y, 370, y);
 
-  y += 20;
-  ctx.textAlign = 'left';
-  const leftX = 30;
-  const rightX = 370;
+  y += 22;
+  // STRUK PEMBAYARAN TAGIHAN LISTRIK positioned above Tgl / Jam
+  ctx.fillStyle = '#1e3a8a';
+  ctx.font = 'bold 12px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('STRUK PEMBAYARAN TAGIHAN LISTRIK', 200, y);
 
-  const drawRow = (label: string, value: string, isBold = false, isBlue = false) => {
+  y += 16;
+  drawDashedLine(ctx, 30, y, 370, y);
+
+  y += 22;
+  const labelX = 35;
+  const colonX = 135;
+  const valueX = 145;
+  const rightX = 365;
+
+  const drawAlignedRow = (label: string, value: string, isBold = false, isBlue = false) => {
+    ctx.textAlign = 'left';
     ctx.fillStyle = '#64748b';
     ctx.font = '11px monospace';
-    ctx.fillText(label, leftX, y);
+    ctx.fillText(label, labelX, y);
+
+    ctx.fillStyle = '#64748b';
+    ctx.fillText(':', colonX, y);
 
     ctx.fillStyle = isBlue ? '#1e3a8a' : '#1e293b';
     ctx.font = isBold ? 'bold 11px monospace' : '11px monospace';
-    ctx.textAlign = 'right';
-    ctx.fillText(value, rightX, y);
-    ctx.textAlign = 'left';
+    ctx.fillText(value, valueX, y);
     y += 20;
   };
 
-  drawRow('Tgl / Jam', `: ${item.tanggal}`);
-  drawRow('No. Referensi', `: ${item.noRef}`);
-  drawRow('ID Pelanggan', `: ${item.idpel}`, true, true);
-  drawRow('Nama Pelanggan', `: ${item.nama}`, true);
-  drawRow('Tarif / Daya', `: ${item.tarifDaya}`);
-  drawRow('Bln / Thn', `: ${item.blnTahun}`);
-  drawRow('Stand Meter', `: ${item.standMeter}`);
+  drawAlignedRow('Tgl / Jam', item.tanggal);
+  drawAlignedRow('No. Referensi', item.noRef);
+  drawAlignedRow('ID Pelanggan', item.idpel, true, true);
+  drawAlignedRow('Nama Pelanggan', item.nama, true);
+  drawAlignedRow('Tarif / Daya', item.tarifDaya);
+  drawAlignedRow('Bln / Thn', item.blnTahun);
+  drawAlignedRow('Stand Meter', item.standMeter);
 
-  y += 5;
+  y += 4;
   drawDashedLine(ctx, 30, y, 370, y);
   y += 20;
 
-  drawRow('Rp. Tagihan PLN', `: Rp ${item.rpTagPln.toLocaleString('id-ID')}`);
-  drawRow('Biaya Admin Bank', `: Rp ${item.adminBank.toLocaleString('id-ID')}`);
+  drawAlignedRow('Rp. Tagihan PLN', `Rp ${item.rpTagPln.toLocaleString('id-ID')}`);
+  drawAlignedRow('Biaya Admin', `Rp ${item.adminBank.toLocaleString('id-ID')}`);
 
-  y += 5;
+  y += 4;
   ctx.strokeStyle = '#0f172a';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
@@ -96,13 +103,14 @@ export async function generateReceiptCanvas(item: TransactionItem): Promise<HTML
 
   ctx.fillStyle = '#020617';
   ctx.font = 'bold 12px monospace';
+  ctx.textAlign = 'left';
   ctx.fillText('TOTAL BAYAR', 45, y + 3);
 
   ctx.textAlign = 'right';
-  ctx.fillText(`: Rp ${item.totalBayar.toLocaleString('id-ID')}`, 355, y + 3);
+  ctx.fillText(`: Rp ${item.totalBayar.toLocaleString('id-ID')}`, rightX, y + 3);
   ctx.textAlign = 'left';
 
-  y += 24;
+  y += 26;
   drawDashedLine(ctx, 30, y, 370, y);
 
   y += 20;
@@ -194,7 +202,6 @@ export async function shareReceiptImageFromItem(item: TransactionItem, filename 
     }
   } catch (error: any) {
     if (error.name === 'AbortError' || error.message?.includes('canceled') || error.message?.includes('cancelled')) {
-      // User canceled share sheet - silent return
       return false;
     }
     console.error('Share error:', error);
@@ -205,7 +212,6 @@ export async function shareReceiptImageFromItem(item: TransactionItem, filename 
   }
 }
 
-// Keep legacy wrappers for compatibility if called with elementId
 export async function exportReceiptAsImage(_elementId: string, _filename = 'struk-pln.png'): Promise<string | null> {
   return null;
 }

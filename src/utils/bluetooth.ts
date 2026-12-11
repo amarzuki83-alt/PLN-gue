@@ -3,12 +3,6 @@ import { TransactionItem } from '../types';
 const PRINTER_STORAGE_KEY = 'plngue_saved_printer_id';
 
 export async function connectBluetoothPrinter(): Promise<{ deviceName: string; deviceId: string } | null> {
-  const isInIframe = window.self !== window.top;
-  if (isInIframe) {
-    alert('Web Bluetooth tidak dapat diakses di dalam iframe preview sandbox. Silakan gunakan tombol "Instal HP" atau buka aplikasi di tab baru, atau gunakan fitur Cetak Standar / Simpan Gambar.');
-    return null;
-  }
-
   const nav = navigator as any;
   if (!nav.bluetooth) {
     alert('Web Bluetooth tidak didukung di browser ini. Gunakan Google Chrome di Android atau Desktop.');
@@ -34,7 +28,7 @@ export async function connectBluetoothPrinter(): Promise<{ deviceName: string; d
   } catch (error: any) {
     console.error('Bluetooth connection error:', error);
     if (error.name === 'SecurityError') {
-      alert('Akses Bluetooth dibatasi oleh Permissions Policy browser. Silakan gunakan fitur Cetak Standar atau Simpan Gambar.');
+      alert('Akses Bluetooth dibatasi oleh izin browser/iframe. Gunakan browser Google Chrome utama di HP Android.');
     } else {
       alert('Gagal terhubung ke printer Bluetooth: ' + (error.message || error));
     }
@@ -56,13 +50,11 @@ export function forgetPrinter() {
 }
 
 export async function printReceiptThermal(item: TransactionItem): Promise<boolean> {
-  const isInIframe = window.self !== window.top;
   const nav = navigator as any;
-
-  if (isInIframe || !nav.bluetooth) {
-    // In iframe preview or browsers without Bluetooth, fallback directly to browser print dialog
+  if (!nav.bluetooth) {
+    alert('Web Bluetooth tidak tersedia. Membuka dialog cetak standar.');
     window.print();
-    return true;
+    return false;
   }
 
   try {
@@ -107,34 +99,40 @@ export async function printReceiptThermal(item: TransactionItem): Promise<boolea
     
     let commands = '';
     commands += ESC + '@'; // Initialize printer
+    
+    // Header
     commands += ESC + '\x61\x01'; // Align center
-    commands += ESC + '\x21\x30'; // Double height & width
-    commands += 'STRUK PEMBAYARAN TAGIHAN LISTRIK\n';
-    commands += ESC + '\x21\x00'; // Normal font
     commands += `${item.namaAgen}\n`;
     commands += `${item.alamatAgen}\n`;
     commands += '--------------------------------\n';
     
-    commands += ESC + '\x61\x00'; // Align left
-    commands += `Tgl/Jam  : ${item.tanggal}\n`;
-    commands += `No Ref   : ${item.noRef}\n`;
-    commands += `IDPEL    : ${item.idpel}\n`;
-    commands += `Nama     : ${item.nama}\n`;
-    commands += `Tarif/Daya: ${item.tarifDaya}\n`;
-    commands += `Bln/Thn  : ${item.blnTahun}\n`;
-    commands += `St. Meter: ${item.standMeter}\n`;
+    // STRUK PEMBAYARAN TAGIHAN LISTRIK positioned above Tgl / Jam
+    commands += ESC + '\x21\x20'; // Emphasized
+    commands += 'STRUK PEMBAYARAN\nTAGIHAN LISTRIK\n';
+    commands += ESC + '\x21\x00'; // Normal font
     commands += '--------------------------------\n';
     
-    commands += `Rp Tagihan : Rp ${item.rpTagPln.toLocaleString('id-ID')}\n`;
-    commands += `Admin Bank : Rp ${item.adminBank.toLocaleString('id-ID')}\n`;
+    // Details with aligned colon
+    commands += ESC + '\x61\x00'; // Align left
+    commands += `Tgl / Jam   : ${item.tanggal}\n`;
+    commands += `No. Ref     : ${item.noRef}\n`;
+    commands += `ID Pelanggan: ${item.idpel}\n`;
+    commands += `Nama        : ${item.nama}\n`;
+    commands += `Tarif / Daya: ${item.tarifDaya}\n`;
+    commands += `Bln / Thn   : ${item.blnTahun}\n`;
+    commands += `Stand Meter : ${item.standMeter}\n`;
     commands += '--------------------------------\n';
-    commands += ESC + '\x21\x10'; // Emphasized / bold
-    commands += `TOTAL BAYAR: Rp ${item.totalBayar.toLocaleString('id-ID')}\n`;
+    
+    commands += `Rp. Tagihan : Rp ${item.rpTagPln.toLocaleString('id-ID')}\n`;
+    commands += `Admin Bank  : Rp ${item.adminBank.toLocaleString('id-ID')}\n`;
+    commands += '--------------------------------\n';
+    commands += ESC + '\x21\x10'; // Bold
+    commands += `TOTAL BAYAR : Rp ${item.totalBayar.toLocaleString('id-ID')}\n`;
     commands += ESC + '\x21\x00'; // Normal font
     commands += '--------------------------------\n';
     commands += ESC + '\x61\x01'; // Center
     commands += 'TRANSAKSI LUNAS & BERHASIL\n';
-    commands += 'TERIMA KASIH ATAS KUNJUNGAN ANDA\n\n\n';
+    commands += 'TERIMA KASIH\n\n\n';
     commands += GS + '\x56\x41\x10'; // Cut paper
 
     const data = encoder.encode(commands);
@@ -152,7 +150,11 @@ export async function printReceiptThermal(item: TransactionItem): Promise<boolea
     return true;
   } catch (error: any) {
     console.error('Print error:', error);
-    window.print();
+    if (error.name === 'SecurityError') {
+      alert('Akses Bluetooth dibatasi oleh izin browser/iframe. Gunakan browser Google Chrome utama di HP Android.');
+    } else {
+      alert('Gagal mencetak: ' + (error.message || error));
+    }
     return false;
   }
 }
