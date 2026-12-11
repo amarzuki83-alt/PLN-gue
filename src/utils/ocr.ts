@@ -28,9 +28,9 @@ function parseOcrText(text: string) {
   let tanggal = '';
   let idpel = '';
   let nama = '';
-  let tarifDaya = 'R1/900VA';
+  let tarifDaya = 'R1M/900 VA';
   let blnTahun = 'Des26';
-  let standMeter = '001200-001350';
+  let standMeter = '45388 - 45551';
   let rpTagPln = 242414;
   let noRef = 'REF' + Math.floor(100000000 + Math.random() * 900000000);
 
@@ -80,12 +80,16 @@ function parseOcrText(text: string) {
 
     // Tarif / Daya
     if (upper.includes('TARIF') || upper.includes('DAYA')) {
-      const match = line.match(/(R\d[A-Z]?\s*\/\s*\d+V?A?|S\d\/\d+VA|B\d\/\d+VA|\d+VA)/i);
-      if (match) {
-        tarifDaya = match[0];
-      } else if (lines[i + 1]) {
-        const nextMatch = lines[i + 1].match(/(R\d[A-Z]?\s*\/\s*\d+V?A?|S\d\/\d+VA|B\d\/\d+VA|\d+VA)/i);
-        if (nextMatch) tarifDaya = nextMatch[0];
+      const parts = line.split(':');
+      if (parts.length > 1 && parts[1].trim().length > 2) {
+        tarifDaya = parts[1].trim().toUpperCase();
+      } else {
+        const match = line.match(/(R\d[A-Z]?\s*\/\s*\d+\s*V?A?|S\d\/\d+VA|B\d\/\d+VA|\d+VA)/i);
+        if (match) {
+          tarifDaya = match[0].toUpperCase();
+        } else if (lines[i + 1]) {
+          tarifDaya = lines[i + 1].replace(/^[:\-\s]+/, '').trim().toUpperCase();
+        }
       }
     }
 
@@ -100,7 +104,7 @@ function parseOcrText(text: string) {
       }
     }
 
-    // Bln / Thn (e.g., Des26, Nov26, etc. right below Rincian Tagihan)
+    // Bln / Thn
     if (upper.includes('DES') || upper.includes('JAN') || upper.includes('FEB') || upper.includes('MAR') || upper.includes('APR') || upper.includes('MEI') || upper.includes('JUN') || upper.includes('JUL') || upper.includes('AGU') || upper.includes('SEP') || upper.includes('OKT') || upper.includes('NOV')) {
       const match = line.match(/\b(Des|Jan|Feb|Mar|Apr|Mei|Jun|Jul|Agu|Sep|Okt|Nov)[0-9]{2}\b/i);
       if (match) {
@@ -124,7 +128,6 @@ function parseOcrText(text: string) {
   if (rpTagPln === 242414) {
     const allNumbers = text.match(/Rp\.?\s*[\d\.]+/gi);
     if (allNumbers && allNumbers.length > 0) {
-      // Find numbers around 6 digits
       for (const numStr of allNumbers) {
         const clean = parseInt(numStr.replace(/[^\d]/g, ''), 10);
         if (clean > 10000 && clean < 5000000) {
@@ -135,7 +138,6 @@ function parseOcrText(text: string) {
     }
   }
 
-  // Fallback global search for Bln/Thn
   const blnMatch = text.match(/\b(Des|Jan|Feb|Mar|Apr|Mei|Jun|Jul|Agu|Sep|Okt|Nov)\s*\d{2}\b/i);
   if (blnMatch) {
     blnTahun = blnMatch[0].replace(/\s+/g, '');
