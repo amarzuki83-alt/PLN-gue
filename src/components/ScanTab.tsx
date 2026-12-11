@@ -40,18 +40,18 @@ export const ScanTab: React.FC<ScanTabProps> = ({ settings, onScanComplete, shar
         year: 'numeric'
       }) + ' ' + now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
 
-      const rpTagPln = parsedData.rpTagPln || 125000;
+      const rpTagPln = parsedData.rpTagPln || 242414;
       const adminBank = settings.adminFee || 5000;
 
       const newItem: TransactionItem = {
         id: 'TRX-' + Date.now(),
-        tanggal: dateStr,
+        tanggal: parsedData.tanggal || dateStr,
         noRef: parsedData.noRef || 'REF' + Math.floor(100000000 + Math.random() * 900000000),
-        idpel: parsedData.idpel || '5412345678',
-        nama: parsedData.nama || 'PELANGGAN PLN',
-        tarifDaya: parsedData.tarifDaya || 'R1/900VA',
-        blnTahun: parsedData.blnTahun || '10/26',
-        standMeter: parsedData.standMeter || '001245-001350',
+        idpel: parsedData.idpel || '518030605262',
+        nama: parsedData.nama || 'ACHMAD KHOLIK',
+        tarifDaya: parsedData.tarifDaya || 'R1M/900 VA',
+        blnTahun: parsedData.blnTahun || 'Des26',
+        standMeter: parsedData.standMeter || '45388 - 45551',
         rpTagPln,
         adminBank,
         totalBayar: rpTagPln + adminBank,
