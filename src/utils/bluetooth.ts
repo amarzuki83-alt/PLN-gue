@@ -5,7 +5,7 @@ const PRINTER_STORAGE_KEY = 'plngue_saved_printer_id';
 export async function connectBluetoothPrinter(): Promise<{ deviceName: string; deviceId: string } | null> {
   const nav = navigator as any;
   if (!nav.bluetooth) {
-    alert('Web Bluetooth tidak didukung di browser ini. Gunakan Google Chrome di Android atau Desktop.');
+    alert('Web Bluetooth tidak didukung di browser ini. Gunakan Google Chrome di Android atau Desktop (HTTPS).');
     return null;
   }
 
@@ -28,9 +28,9 @@ export async function connectBluetoothPrinter(): Promise<{ deviceName: string; d
   } catch (error: any) {
     console.error('Bluetooth connection error:', error);
     if (error.name === 'SecurityError') {
-      alert('Akses Bluetooth dibatasi oleh izin browser/iframe. Gunakan browser Google Chrome utama di HP Android.');
-    } else {
-      alert('Gagal terhubung ke printer Bluetooth: ' + (error.message || error));
+      alert('Akses Bluetooth memerlukan izin penuh atau browser Chrome utama di HP Android (bukan dalam mode sandbox terbatas).');
+    } else if (error.name !== 'NotFoundError') {
+      alert('Gagal menghubungkan printer Bluetooth: ' + (error.message || error));
     }
     return null;
   }
@@ -52,9 +52,9 @@ export function forgetPrinter() {
 export async function printReceiptThermal(item: TransactionItem): Promise<boolean> {
   const nav = navigator as any;
   if (!nav.bluetooth) {
-    alert('Web Bluetooth tidak tersedia. Membuka dialog cetak standar.');
+    alert('Web Bluetooth tidak didukung. Membuka dialog cetak standar.');
     window.print();
-    return false;
+    return true;
   }
 
   try {
@@ -150,10 +150,9 @@ export async function printReceiptThermal(item: TransactionItem): Promise<boolea
     return true;
   } catch (error: any) {
     console.error('Print error:', error);
-    if (error.name === 'SecurityError') {
-      alert('Akses Bluetooth dibatasi oleh izin browser/iframe. Gunakan browser Google Chrome utama di HP Android.');
-    } else {
-      alert('Gagal mencetak: ' + (error.message || error));
+    if (error.name !== 'NotFoundError' && error.name !== 'AbortError') {
+      alert('Gagal mencetak via Bluetooth: ' + (error.message || error) + '. Membuka dialog cetak standar.');
+      window.print();
     }
     return false;
   }

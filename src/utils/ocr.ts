@@ -28,21 +28,26 @@ function parseOcrText(text: string) {
   let idpel = '';
   let nama = '';
   let tarifDaya = 'R1/900VA';
-  let blnTahun = '09/25';
+  let blnTahun = '12/26';
   let standMeter = '001200-001350';
   let rpTagPln = 125000;
   let noRef = '';
+
+  const currentYear = new Date().getFullYear().toString().slice(-2);
+  const currentMonth = String(new Date().getMonth() + 1).padStart(2, '0');
+  blnTahun = `${currentMonth}/${currentYear}`;
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     const upper = line.toUpperCase();
 
-    // IDPEL extraction
-    if (upper.includes('IDPEL') || upper.includes('ID PEL') || upper.includes('PELANGGAN')) {
-      const match = line.match(/\d{8,}/);
-      if (match) idpel = match[0];
-      else if (lines[i + 1]) {
-        const nextMatch = lines[i + 1].match(/\d{8,}/);
+    // IDPEL extraction (8 to 14 digits)
+    if (upper.includes('IDPEL') || upper.includes('ID PEL') || upper.includes('PELANGGAN') || upper.includes('ID')) {
+      const match = line.match(/\b\d{8,14}\b/);
+      if (match) {
+        idpel = match[0];
+      } else if (lines[i + 1]) {
+        const nextMatch = lines[i + 1].match(/\b\d{8,14}\b/);
         if (nextMatch) idpel = nextMatch[0];
       }
     }
@@ -63,10 +68,19 @@ function parseOcrText(text: string) {
       if (match) tarifDaya = match[0];
     }
 
-    // BLN / THN
-    if (upper.includes('BLN') || upper.includes('BULAN') || upper.includes('PERIODE')) {
-      const match = line.match(/([A-Z]{3}\d{2}|\d{2}\/\d{4}|\d{4})/i);
-      if (match) blnTahun = match[0];
+    // BLN / THN (Enhanced Month / Year OCR parsing)
+    if (upper.includes('BLN') || upper.includes('BULAN') || upper.includes('PERIODE') || upper.includes('THN') || upper.match(/\b(JAN|FEB|MAR|APR|MEI|JUN|JUL|AGU|SEP|OKT|NOV|DES)\b/i)) {
+      // Look for patterns like MM/YY, MM/YYYY, MMM YY, MMMYYYY, or numbers like 10/26
+      const monthYearMatch = line.match(/(\d{2}\/\d{2,4})|([A-Z]{3}\s*\/\s*\d{2,4})|([A-Z]{3}\s+\d{2,4})/i);
+      if (monthYearMatch) {
+        blnTahun = monthYearMatch[0].replace(/\s+/g, '').toUpperCase();
+      } else {
+        // Scan line for numeric period e.g. 1026 or 10/26
+        const numMatch = line.match(/\b(0[1-9]|1[0-2])[\/\-](\d{2,4})\b/);
+        if (numMatch) {
+          blnTahun = numMatch[0];
+        }
+      }
     }
 
     // Nominal / Tagihan PLN
@@ -84,6 +98,19 @@ function parseOcrText(text: string) {
     if (upper.includes('REF') || upper.includes('TRX') || upper.includes('TRANSAKSI')) {
       const match = line.match(/[A-Z0-9]{8,}/i);
       if (match) noRef = match[0];
+    }
+  }
+
+  // General standalone fallback scan for month/year in entire text if still default
+  if (!blnTahun || blnTahun === `${currentMonth}/${currentYear}`) {
+    const globalMatch = text.match(/\b(0[1-9]|1[0-2])[\/\-](\d{2,4})\b/);
+    if (globalMatch) {
+      blnTahun = globalMatch[0];
+    } else {
+      const monthNameMatch = text.match(/\b(JAN|FEB|MAR|APR|MEI|JUN|JUL|AGU|SEP|OKT|NOV|DES)\s*[\/\-]?\s*(\d{2,4})\b/i);
+      if (monthNameMatch) {
+        blnTahun = monthNameMatch[0].toUpperCase();
+      }
     }
   }
 
