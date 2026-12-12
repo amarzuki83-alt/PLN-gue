@@ -27,16 +27,19 @@ export async function generateReceiptCanvas(item: TransactionItem): Promise<HTML
 
   let y = 35;
 
-  // Agent Header
+  // Agent Header (Uppercase & Bold)
+  const agentName = (item.namaAgen || 'LOKET PPOB ATHAR DIGITAL').toUpperCase();
+  const agentAddress = (item.alamatAgen || 'JL RAYA BAPUHBANDUNG GLAGAH').toUpperCase();
+
   ctx.fillStyle = '#1e293b';
   ctx.font = 'bold 12px monospace';
   ctx.textAlign = 'center';
-  ctx.fillText(item.namaAgen || 'Loket PPOB Athar digital', 200, y);
+  ctx.fillText(agentName, 200, y);
 
   y += 16;
-  ctx.fillStyle = '#64748b';
-  ctx.font = '10px monospace';
-  ctx.fillText(item.alamatAgen || 'jl Raya bapuhbandung glagah', 200, y);
+  ctx.fillStyle = '#475569';
+  ctx.font = 'bold 10px monospace';
+  ctx.fillText(agentAddress, 200, y);
 
   y += 14;
   drawDashedLine(ctx, 30, y, 370, y);
@@ -56,35 +59,35 @@ export async function generateReceiptCanvas(item: TransactionItem): Promise<HTML
   const colonX = 135;
   const valueX = 145;
 
-  const drawAlignedRow = (label: string, value: string, isBold = false, isBlue = false) => {
+  const drawBoldAlignedRow = (label: string, value: string, isBlue = false) => {
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#64748b';
-    ctx.font = '11px monospace';
+    ctx.fillStyle = '#475569';
+    ctx.font = 'bold 11px monospace';
     ctx.fillText(label, labelX, y);
 
-    ctx.fillStyle = '#64748b';
+    ctx.fillStyle = '#475569';
     ctx.fillText(':', colonX, y);
 
-    ctx.fillStyle = isBlue ? '#1e3a8a' : '#1e293b';
-    ctx.font = isBold ? 'bold 11px monospace' : '11px monospace';
+    ctx.fillStyle = isBlue ? '#1e3a8a' : '#0f172a';
+    ctx.font = 'bold 11px monospace';
     ctx.fillText(value, valueX, y);
     y += 20;
   };
 
-  drawAlignedRow('Tgl / Jam', item.tanggal);
-  drawAlignedRow('No. Referensi', item.noRef);
-  drawAlignedRow('ID Pelanggan', item.idpel, true, true);
-  drawAlignedRow('Nama Pelanggan', item.nama, true);
-  drawAlignedRow('Tarif / Daya', item.tarifDaya);
-  drawAlignedRow('Bln / Thn', item.blnTahun);
-  drawAlignedRow('Stand Meter', item.standMeter);
+  drawBoldAlignedRow('Tgl / Jam', item.tanggal);
+  drawBoldAlignedRow('No. Referensi', item.noRef);
+  drawBoldAlignedRow('ID Pelanggan', item.idpel, true);
+  drawBoldAlignedRow('Nama Pelanggan', item.nama.toUpperCase());
+  drawBoldAlignedRow('Tarif / Daya', item.tarifDaya);
+  drawBoldAlignedRow('Bln / Thn', item.blnTahun);
+  drawBoldAlignedRow('Stand Meter', item.standMeter);
 
   y += 4;
   drawDashedLine(ctx, 30, y, 370, y);
   y += 20;
 
-  drawAlignedRow('Rp. Tagihan PLN', `Rp ${item.rpTagPln.toLocaleString('id-ID')}`);
-  drawAlignedRow('Biaya Admin', `Rp ${item.adminBank.toLocaleString('id-ID')}`);
+  drawBoldAlignedRow('Rp. Tagihan PLN', `Rp ${item.rpTagPln.toLocaleString('id-ID')}`);
+  drawBoldAlignedRow('Biaya Admin', `Rp ${item.adminBank.toLocaleString('id-ID')}`);
 
   y += 4;
   ctx.strokeStyle = '#0f172a';
@@ -117,26 +120,26 @@ export async function generateReceiptCanvas(item: TransactionItem): Promise<HTML
   ctx.fillText('TRANSAKSI SUKSES & LUNAS', 200, y);
 
   y += 16;
-  ctx.fillStyle = '#64748b';
-  ctx.font = '10px monospace';
+  ctx.fillStyle = '#475569';
+  ctx.font = 'bold 10px monospace';
   ctx.fillText('Terima Kasih Atas Kepercayaan Anda', 200, y);
 
   y += 14;
-  ctx.fillStyle = '#94a3b8';
-  ctx.font = '9px monospace';
+  ctx.fillStyle = '#64748b';
+  ctx.font = 'bold 9px monospace';
   ctx.fillText('Simpan struk ini sebagai bukti pembayaran yang sah.', 200, y);
 
   // Barcode simulation box
   y += 20;
   ctx.fillStyle = '#f1f5f9';
   ctx.fillRect(80, y, 240, 30);
-  ctx.fillStyle = '#334155';
-  ctx.font = '11px monospace';
+  ctx.fillStyle = '#1e293b';
+  ctx.font = 'bold 11px monospace';
   ctx.fillText('||| | |||| ||| || |||||| | |||', 200, y + 15);
 
   y += 35;
-  ctx.fillStyle = '#94a3b8';
-  ctx.font = '8px monospace';
+  ctx.fillStyle = '#64748b';
+  ctx.font = 'bold 8px monospace';
   ctx.fillText(item.noRef, 200, y);
 
   return canvas;
