@@ -110,20 +110,23 @@ export const ReceiptCard: React.FC<ReceiptCardProps> = ({ item, id = 'receipt-pr
 
       <div style={{ borderTop: '2px solid #0f172a', margin: '8px 0' }}></div>
 
+      {/* TOTAL BAYAR using exact same grid layout as rows above */}
       <div
         style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          fontSize: '12px',
+          display: 'grid',
+          gridTemplateColumns: '95px 12px 1fr',
+          alignItems: 'center',
+          fontSize: '11px',
           fontWeight: 'bold',
           color: '#020617',
-          padding: '6px 8px',
+          padding: '6px 6px',
           backgroundColor: '#fef3c7',
           borderRadius: '8px'
         }}
       >
         <span>TOTAL BAYAR</span>
-        <span>: Rp {item.totalBayar.toLocaleString('id-ID')}</span>
+        <span style={{ textAlign: 'center' }}>:</span>
+        <span>Rp {item.totalBayar.toLocaleString('id-ID')}</span>
       </div>
 
       <div style={{ borderTop: '1px dashed #cbd5e1', margin: '10px 0' }}></div>

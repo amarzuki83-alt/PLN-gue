@@ -55,7 +55,6 @@ export async function generateReceiptCanvas(item: TransactionItem): Promise<HTML
   const labelX = 35;
   const colonX = 135;
   const valueX = 145;
-  const rightX = 365;
 
   const drawAlignedRow = (label: string, value: string, isBold = false, isBlue = false) => {
     ctx.textAlign = 'left';
@@ -102,13 +101,11 @@ export async function generateReceiptCanvas(item: TransactionItem): Promise<HTML
   ctx.fill();
 
   ctx.fillStyle = '#020617';
-  ctx.font = 'bold 12px monospace';
+  ctx.font = 'bold 11px monospace';
   ctx.textAlign = 'left';
-  ctx.fillText('TOTAL BAYAR', 45, y + 3);
-
-  ctx.textAlign = 'right';
-  ctx.fillText(`: Rp ${item.totalBayar.toLocaleString('id-ID')}`, rightX, y + 3);
-  ctx.textAlign = 'left';
+  ctx.fillText('TOTAL BAYAR', labelX, y + 3);
+  ctx.fillText(':', colonX, y + 3);
+  ctx.fillText(`Rp ${item.totalBayar.toLocaleString('id-ID')}`, valueX, y + 3);
 
   y += 26;
   drawDashedLine(ctx, 30, y, 370, y);
